@@ -21,7 +21,7 @@ A modern audio file player and manager built for Windows using .NET 10 and WPF. 
 ## Third-party libraries and APIs
 
 - [FluentAssertions](https://fluentassertions.com/)
-- [Moq](https://github.com/moq/moq)
+- [NSubstitute](https://nsubstitute.github.io/)
 - [NAudio](https://github.com/naudio/NAudio)
 - [Newtonsoft.Json](https://www.newtonsoft.com/json)
 - [Serilog](https://serilog.net/)
