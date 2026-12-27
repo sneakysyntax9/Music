@@ -1,7 +1,6 @@
 using FluentAssertions;
-using Moq;
-using Moq.Protected;
 using Music.APIs.Spotify;
+using NSubstitute;
 using System.Net;
 
 namespace Music.APIs.Tests;
@@ -10,30 +9,27 @@ namespace Music.APIs.Tests;
 internal sealed class SpotifyServiceTests
 {
     private SpotifyService _spotifyService;
-    private Mock<IHttpClientFactory> _mockHttpClientFactory;
+    private IHttpClientFactory _mockHttpClientFactory;
 
     [SetUp]
     public void Setup()
     {
-        _mockHttpClientFactory = new Mock<IHttpClientFactory>();
+        _mockHttpClientFactory = Substitute.For<IHttpClientFactory>();
     }
 
     private async Task SetupSpotifyService()
     {
         var json = await File.ReadAllTextAsync(Path.Combine(Environment.CurrentDirectory, "test_access_token.json"));
+        var response = new HttpResponseMessage
+        {
+            StatusCode = HttpStatusCode.OK,
+            Content = new StringContent(json),
+        };
+        var mockHttpMessageHandler = new FakeHttpMessageHandler(response);
 
-        var mockHttpMessageHandler = new Mock<HttpMessageHandler>();
-        mockHttpMessageHandler.Protected()
-            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(new HttpResponseMessage
-            {
-                StatusCode = HttpStatusCode.OK,
-                Content = new StringContent(json),
-            });
-
-        var client = new HttpClient(mockHttpMessageHandler.Object);
-        _mockHttpClientFactory.Setup(factory => factory.CreateClient(It.IsAny<string>())).Returns(client);
-        _spotifyService = new SpotifyService(_mockHttpClientFactory.Object);
+        var client = new HttpClient(mockHttpMessageHandler);
+        _mockHttpClientFactory.CreateClient(Arg.Any<string>()).Returns(client);
+        _spotifyService = new SpotifyService(_mockHttpClientFactory);
     }
 
     [Test]
@@ -51,17 +47,16 @@ internal sealed class SpotifyServiceTests
         await SetupSpotifyService();
 
         var json = await File.ReadAllTextAsync(Path.Combine(Environment.CurrentDirectory, "test_api_response.json"));
-        var mockHttpMessageHandler = new Mock<HttpMessageHandler>();
-        mockHttpMessageHandler.Protected()
-            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(new HttpResponseMessage
-            {
-                StatusCode = HttpStatusCode.OK,
-                Content = new StringContent(json),
-            });
 
-        var client = new HttpClient(mockHttpMessageHandler.Object);
-        _mockHttpClientFactory.Setup(factory => factory.CreateClient(It.IsAny<string>())).Returns(client);
+        var response = new HttpResponseMessage
+        {
+            StatusCode = HttpStatusCode.OK,
+            Content = new StringContent(json),
+        };
+        var mockHttpMessageHandler = new FakeHttpMessageHandler(response);
+        
+        var client = new HttpClient(mockHttpMessageHandler);
+        _mockHttpClientFactory.CreateClient(Arg.Any<string>()).Returns(client);
 
         // Act
         var output = await _spotifyService.SearchTrackAsync("fakeTrack");
