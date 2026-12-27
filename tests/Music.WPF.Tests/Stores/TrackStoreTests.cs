@@ -1,5 +1,7 @@
-﻿using Music.WPF.Models;
+﻿using FluentAssertions;
+using Music.WPF.Models;
 using Music.WPF.Store;
+using NUnit.Framework;
 
 namespace Music.WPF.Tests.Stores;
 
